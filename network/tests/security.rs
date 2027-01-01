@@ -594,3 +594,19 @@ fn committing_a_page_while_its_frames_load_does_not_deadlock() {
     finished.recv_timeout(Duration::from_secs(30)).unwrap();
     stop.store(true, Ordering::Relaxed);
 }
+
+#[test]
+fn ports_of_other_protocols_are_blocked() {
+    let policy = Policy::default();
+    for (url, permitted) in [
+        ("http://example.com/", true),
+        ("https://example.com:8443/", true),
+        ("http://example.com:3000/", true),
+        ("http://example.com:25/", false),
+        ("https://example.com:5060/", false),
+        ("http://example.com:6667/", false),
+    ] {
+        let url = Url::parse(url).unwrap();
+        assert_eq!(policy.permits(&url), permitted, "{url}");
+    }
+}
