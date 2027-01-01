@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      wega_ref:
+        description: Branch, tag or commit of wega to test this module with
+        type: string
+        default: main
   schedule:
     # New advisories appear without a code change.
     - cron: '23 4 * * 1'
@@ -50,6 +55,14 @@ jobs:
           echo "WEGA_SANDBOX_PROBE=$probe" >> "$GITHUB_ENV"
       - name: Native denial and explicit-grant probe
         run: cargo test --locked -p wega-platform --test native_sandbox -- --ignored --nocapture
+  browser:
+    name: Wega with this change
+    uses: wulfnb/wega/.github/workflows/module-check.yml@main
+    permissions:
+      contents: read
+    with:
+      module: wega-foundation
+      wega_ref: ${{ inputs.wega_ref || 'main' }}
   audit:
     name: Security advisories
     runs-on: ubuntu-24.04
