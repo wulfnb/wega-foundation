@@ -182,6 +182,11 @@ impl Cookies {
         if !matches!(url.scheme(), "http" | "https") || value.len() > 4096 {
             return;
         }
+        // RFC 6265bis: control characters other than tab discard the whole cookie. They are
+        // not valid in a header either, so one stored here would fail every later request.
+        if value.bytes().any(|b| b.is_ascii_control() && b != b'\t') {
+            return;
+        }
         let Ok(raw) = RawCookie::parse(value.to_owned()) else {
             return;
         };
@@ -371,6 +376,23 @@ mod tests {
     use super::*;
     fn url(text: &str) -> Url {
         Url::parse(text).unwrap()
+    }
+    #[test]
+    fn cookies_with_control_characters_are_discarded() {
+        let cookies = Cookies::default();
+        let page = url("https://www.shop.test/");
+        for bad in [
+            "a=1\r\nx: y",
+            "a=1\n2",
+            "a=1\0",
+            "a\x1f=1",
+            "a=1; Path=/\x7f",
+        ] {
+            cookies.set(&page, bad, true, SiteContext::SameSite);
+            assert!(cookies.inventory(&page).is_empty(), "{bad:?} was stored");
+        }
+        cookies.set(&page, "a=1\t2", true, SiteContext::SameSite);
+        assert_eq!(cookies.inventory(&page).len(), 1);
     }
     #[test]
     fn same_site_uses_registrable_domain_and_scheme() {
