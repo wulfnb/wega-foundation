@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 mod connection;
 mod cors;
 mod services;
+mod tls;
 mod websocket;
 use connection::Connection;
 pub use services::{ResourceRequest, service_worker_store};
@@ -613,6 +614,7 @@ pub struct LocalClient(reqwest::blocking::Client);
 impl LocalClient {
     pub fn new() -> Result<Self, String> {
         reqwest::blocking::Client::builder()
+            .tls_backend_preconfigured(tls::config()?)
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
             .timeout(Duration::from_secs(15))
@@ -718,6 +720,7 @@ impl LocalClient {
             } else {
                 let addresses = resolve_target(&url, &current_policy)?;
                 pinned = reqwest::blocking::Client::builder()
+                    .tls_backend_preconfigured(tls::config()?)
                     .no_proxy()
                     .redirect(reqwest::redirect::Policy::none())
                     .timeout(Duration::from_secs(15))

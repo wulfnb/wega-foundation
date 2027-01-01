@@ -109,6 +109,7 @@ impl Broker {
         let cookie = session.cookies.get(&requested, false, cookie_context);
         let result = self.socket_runtime.block_on(async {
             let client = reqwest::Client::builder()
+                .tls_backend_preconfigured(crate::tls::config()?)
                 .no_proxy()
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(Duration::from_secs(15))
