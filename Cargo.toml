@@ -10,6 +10,7 @@ members = [
     "services/security",
     "services/permissions",
 ]
+exclude = ["fuzz"]
 
 [profile.dev]
 debug = 0

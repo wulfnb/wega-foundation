@@ -1,0 +1,47 @@
+# Its own workspace: fuzzing needs nightly Rust, the modules are built with stable.
+[workspace]
+
+[package]
+name = "wega-foundation-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+url = "2.5"
+wega-cookies = { path = "../services/cookies" }
+wega-protocol = { path = "../protocol" }
+wega-security = { path = "../services/security" }
+
+[[bin]]
+name = "ipc_command"
+path = "fuzz_targets/ipc_command.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ipc_event"
+path = "fuzz_targets/ipc_event.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cookies"
+path = "fuzz_targets/cookies.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "csp"
+path = "fuzz_targets/csp.rs"
+test = false
+doc = false
+bench = false
