@@ -288,7 +288,7 @@ pub(crate) fn resolve_target(url: &Url, policy: &Policy) -> Result<Vec<SocketAdd
         return Err("Network host has no addresses".into());
     }
     for address in &addresses {
-        if !policy.allow_loopback && is_private_or_loopback(&address.ip().to_string()) {
+        if !policy.allow_loopback && is_private_host(&address.ip().to_string()) {
             // An explicit host allowlist is a browser policy grant, never a
             // renderer field. Preserve it while checking each resolved address.
             if policy.allowed_hosts.trim().is_empty() || !policy.permits(url) {

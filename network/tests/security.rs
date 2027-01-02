@@ -610,3 +610,31 @@ fn ports_of_other_protocols_are_blocked() {
         assert_eq!(policy.permits(&url), permitted, "{url}");
     }
 }
+
+#[test]
+fn a_private_address_inside_an_ipv6_address_is_private() {
+    let policy = Policy::default();
+    let blocked = |host: &str| {
+        let url = Url::parse(&format!("http://{host}:8080/")).unwrap();
+        let mut request = Request::get(&url, 4096);
+        request.origin = "http://public.example.com".into();
+        policy.permits_request(&request, &url).is_err()
+    };
+    for host in [
+        "[::ffff:192.168.1.1]",
+        "[::192.168.1.1]",
+        "[64:ff9b::10.0.0.1]",
+        "[2002:c0a8:0101::1]",
+        "[2002:7f00:0001::]",
+    ] {
+        assert!(blocked(host), "{host}");
+    }
+    for host in [
+        "[::ffff:93.184.216.34]",
+        "[64:ff9b::93.184.216.34]",
+        "[2002:5db8:d822::1]",
+        "[2606:2800:220:1::1]",
+    ] {
+        assert!(!blocked(host), "{host}");
+    }
+}

@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
+pub mod address;
 pub mod authority;
 pub mod browsing;
 pub mod identity;

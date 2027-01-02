@@ -24,6 +24,7 @@ use url::Url;
 use websocket::resolve_target;
 pub use wega_cookies::{CookieEntry, Cookies, SiteContext};
 use wega_protocol::{
+    address::is_private_host,
     authority::{Origin, Principal},
     identity::{PartitionId, ServiceIdentity, ServiceSessionId},
 };
@@ -31,41 +32,6 @@ pub use wega_storage::{CacheEntry, CacheStorage, IndexedDB, cache_api, cache_sto
 const MAX_HEADER: usize = 64 * 1024;
 pub const MAX_BODY: usize = 8 * 1024 * 1024;
 const CACHE_BYTES: usize = 32 * 1024 * 1024;
-
-fn is_private_or_loopback(host: &str) -> bool {
-    let host = host
-        .trim_start_matches('[')
-        .trim_end_matches(']')
-        .trim_end_matches('.')
-        .to_ascii_lowercase();
-    if host == "localhost" || host.ends_with(".localhost") {
-        return true;
-    }
-    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
-        match ip {
-            std::net::IpAddr::V4(v4) => {
-                let octets = v4.octets();
-                octets[0] == 127
-                    || octets[0] == 10
-                    || (octets[0] == 172 && (16..=31).contains(&octets[1]))
-                    || (octets[0] == 192 && octets[1] == 168)
-                    || (octets[0] == 169 && octets[1] == 254)
-                    || octets[0] == 0
-            }
-            std::net::IpAddr::V6(v6) => {
-                v6.is_loopback()
-                    || v6.is_unspecified()
-                    || (v6.segments()[0] & 0xfe00) == 0xfc00
-                    || (v6.segments()[0] & 0xffc0) == 0xfe80
-                    || v6
-                        .to_ipv4_mapped()
-                        .is_some_and(|ip| is_private_or_loopback(&ip.to_string()))
-            }
-        }
-    } else {
-        false
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -229,7 +195,7 @@ impl Policy {
             ));
         }
         let target_host = url.host_str().unwrap_or_default();
-        if is_private_or_loopback(target_host) && !self.allow_loopback {
+        if is_private_host(target_host) && !self.allow_loopback {
             let allowed_explicitly = self.allowed_hosts.split_whitespace().any(|rule| {
                 let rule = rule
                     .trim_start_matches("*.")
@@ -243,7 +209,7 @@ impl Policy {
                     .initiator
                     .as_ref()
                     .and_then(|i| i.host_str())
-                    .map(is_private_or_loopback)
+                    .map(is_private_host)
                     .unwrap_or(false);
                 let origin_host = request
                     .origin
@@ -252,7 +218,7 @@ impl Policy {
                     .split(':')
                     .next()
                     .unwrap_or("");
-                let origin_is_private = is_private_or_loopback(origin_host);
+                let origin_is_private = is_private_host(origin_host);
                 if !initiator_is_private
                     && !origin_is_private
                     && !request.origin.is_empty()
